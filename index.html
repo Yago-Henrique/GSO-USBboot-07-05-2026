@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BootForge — Criador de Pendrives Bootáveis</title>
+<style>
+  :root {
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-tertiary: #0f3460;
+    --bg-card: #1c2541;
+    --accent: #e94560;
+    --accent-hover: #ff6b81;
+    --accent-glow: rgba(233, 69, 96, 0.3);
+    --success: #00b894;
+    --warning: #fdcb6e;
+    --info: #74b9ff;
+    --text-primary: #eaeaea;
+    --text-secondary: #a0a0b8;
+    --text-muted: #6c6c80;
+    --border: #2a2a4a;
+    --border-light: #3a3a5a;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* === BACKGROUND ANIMATION === */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 20% 50%, rgba(233,69,96,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(116,185,255,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(0,184,148,0.04) 0%, transparent 50%);
+    z-index: 0;
+    animation: bgShift 20s ease-in-out infinite;
+  }
+
+  @keyframes bgShift {
+    0%,100% { transform: translate(0,0) rotate(0deg); }
+    33% { transform: translate(2%,-2%) rotate(1deg); }
+    66% { transform: translate(-1%,1%) rotate(-1deg); }
+  }
+
+  /* === HEADER === */
+  .header {
+    position: relative; z-index: 10;
+    background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--accent), #ff6b81);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 4px 15px var(--accent-glow);
+    animation: logoPulse 3s ease-in-out infinite;
+  }
+
+  @keyframes logoPulse {
+    0%,100% { box-shadow: 0 4px 15px var(--accent-glow); }
+    50% { box-shadow: 0 4px 25px rgba(233,69,96,0.5); }
+  }
+
+  .logo h1 {
+    font-size: 22px; font-weight: 700;
+    background: linear-gradient(135deg, #fff, var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .logo span { font-size: 12px; color: var(--text-secondary); display: block; margin-top: 2px; }
+
+  .header-info {
+    display: flex; align-items: center; gap: 20px;
+    font-size: 13px; color: var(--text-secondary);
+  }
+
+  .header-info .badge {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .badge-dot {
+    width: 8px; height: 8px;
+    background: var(--success);
+    border-radius: 50%;
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* === MAIN LAYOUT === */
+  .main-container {
+    position: relative; z-index: 10;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+  }
+
+  /* === CARDS === */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.3s;
+  }
+
+  .card:hover { border-color: var(--border-light); }
+
+  .card-title {
+    font-size: 16px; font-weight: 600;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-title .icon {
+    width: 32px; height: 32px;
+    background: rgba(233,69,96,0.15);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  /* === DRIVE SELECTION === */
+  .drive-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .drive-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .drive-item::before {
+    content: '';
+    position: absolute; left: 0; top: 0;
+    width: 4px; height: 100%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+
+  .drive-item:hover {
+    border-color: var(--border-light);
+    background: rgba(15,52,96,0.5);
+    transform: translateX(4px);
+  }
+
+  .drive-item.selected {
+    border-color: var(--accent);
+    background: rgba(233,69,96,0.08);
+  }
+
+  .drive-item.selected::before { background: var(--accent); }
+
+  .drive-icon {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-primary));
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .drive-info { flex: 1; }
+  .drive-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .drive-info p { font-size: 12px; color: var(--text-secondary); }
+
+  .drive-size {
+    text-align: right;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--info);
+  }
+
+  .drive-size small {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .drive-check {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border-light);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+
+  .drive-item.selected .drive-check {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .drive-item.selected .drive-check::after {
+    content: '✓';
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .refresh-btn {
+    margin-top: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 10px 20px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 8px;
+    transition: all 0.3s;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .refresh-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(233,69,96,0.05);
+  }
+
+  .refresh-btn.spinning .refresh-icon {
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* === OS SELECTION === */
+  .os-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .os-grid::-webkit-scrollbar { width: 6px; }
+  .os-grid::-webkit-scrollbar-track { background: var(--bg-secondary); border-radius: 3px; }
+  .os-grid::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+  .os-grid::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  .os-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .os-item:hover {
+    border-color: var(--border-light);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  .os-item.selected {
+    border-color: var(--accent);
+    background: rgba(233,69,96,0.1);
+  }
+
+  .os-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .os-info h4 { font-size: 13px; font-weight: 600; }
+  .os-info p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .os-tag {
+    position: absolute; top: 6px; right: 6px;
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .os-item .custom-iso {
+    width: 100%;
+    grid-column: 1 / -1;
+    background: rgba(116,185,255,0.08);
+    border-color: rgba(116,185,255,0.3);
+    border-style: dashed;
+  }
+
+  .os-item .custom-iso:hover {
+    border-color: var(--info);
+    background: rgba(116,185,255,0.15);
+  }
+
+  /* === SETTINGS === */
+  .setting-group {
+    margin-bottom: 18px;
+  }
+
+  .setting-group:last-child { margin-bottom: 0; }
+
+  .setting-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .setting-select {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a0a0b8' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    transition: border-color 0.3s;
+  }
+
+  .setting-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .setting-select option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+  }
+
+  /* === TOGGLES === */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(42,42,74,0.5);
+  }
+
+  .toggle-row:last-child { border-bottom: none; }
+
+  .toggle-label {
+    font-size: 13px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .toggle-switch {
+    width: 44px; height: 24px;
+    background: var(--border);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .toggle-switch.active { background: var(--accent); }
+
+  .toggle-switch::after {
+    content: '';
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 3px; left: 3px;
+    transition: transform 0.3s;
+  }
+
+  .toggle-switch.active::after { transform: translateX(20px); }
+
+  /* === PROGRESS === */
+  .progress-section {
+    margin-top: 8px;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  .progress-status { color: var(--text-secondary); }
+  .progress-percent { color: var(--accent); font-weight: 600; }
+
+  .progress-bar-bg {
+    width: 100%;
+    height: 12px;
+    background: var(--bg-secondary);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    border-radius: 6px;
+    width: 0%;
+    transition: width 0.3s ease;
+    position: relative;
+  }
+
+  .progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: shimmer 2s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .progress-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .progress-detail {
+    background: var(--bg-secondary);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+  }
+
+  .progress-detail label {
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .progress-detail span {
+    font-weight: 600;
+    color: var(--info);
+  }
+
+  /* === LOG CONSOLE === */
+  .log-console {
+    background: #0a0a1a;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin-top: 14px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 11px;
+    line-height: 1.8;
+  }
+
+  .log-console::-webkit-scrollbar { width: 6px; }
+  .log-console::-webkit-scrollbar-track { background: #0a0a1a; }
+  .log-console::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 3px; }
+
+  .log-line { opacity: 0; animation: fadeIn 0.3s forwards; }
+
+  @keyframes fadeIn {
+    to { opacity: 1; }
+  }
+
+  .log-line .timestamp { color: var(--text-muted); }
+  .log-line .info { color: var(--info); }
+  .log-line .success { color: var(--success); }
+  .log-line .warning { color: var(--warning); }
+  .log-line .error { color: var(--accent); }
+  .log-line .step { color: #a29bfe; }
+
+  /* === BUTTONS === */
+  .btn {
+    padding: 14px 28px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: all 0.3s;
+    width: 100%;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white;
+    box-shadow: 0 4px 15px var(--accent-glow);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(233,69,96,0.4);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .btn-secondary {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--border-light);
+    color: var(--text-primary);
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, var(--success), #00a381);
+    color: white;
+    display: none;
+  }
+
+  /* === RIGHT PANEL === */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* === ISO FILE DROP === */
+  .iso-dropzone {
+    border: 2px dashed var(--border-light);
+    border-radius: var(--radius);
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: var(--bg-secondary);
+  }
+
+  .iso-dropzone:hover {
+    border-color: var(--info);
+    background: rgba(116,185,255,0.05);
+  }
+
+  .iso-dropzone.dragover {
+    border-color: var(--success);
+    background: rgba(0,184,148,0.08);
+  }
+
+  .iso-dropzone .drop-icon {
+    font-size: 40px;
+    margin-bottom: 10px;
+  }
+
+  .iso-dropzone h4 { font-size: 14px; margin-bottom: 6px; }
+  .iso-dropzone p { font-size: 12px; color: var(--text-muted); }
+
+  .iso-file-selected {
+    display: none;
+    align-items: center; gap: 12px;
+    padding: 14px;
+    background: rgba(0,184,148,0.08);
+    border: 1px solid rgba(0,184,148,0.3);
+    border-radius: var(--radius-sm);
+    margin-top: 12px;
+  }
+
+  .iso-file-selected .file-icon { font-size: 28px; }
+  .iso-file-selected .file-name { font-size: 13px; font-weight: 600; }
+  .iso-file-selected .file-size { font-size: 11px; color: var(--text-muted); }
+  .iso-file-selected .file-remove {
+    margin-left: auto;
+    background: none; border: none;
+    color: var(--accent); cursor: pointer;
+    font-size: 18px;
+    transition: transform 0.3s;
+  }
+
+  .iso-file-selected .file-remove:hover { transform: scale(1.2); }
+
+  /* === STATUS BAR === */
+  .status-bar {
+    position: relative; z-index: 10;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border);
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .status-bar .status-left {
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .status-indicator {
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .status-dot.green { background: var(--success); }
+  .status-dot.yellow { background: var(--warning); }
+  .status-dot.red { background: var(--accent); }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    max-width: 440px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: modalSlide 0.3s ease;
+  }
+
+  @keyframes modalSlide {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .modal p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .modal-buttons {
+    display: flex; gap: 12px;
+  }
+
+  .modal-buttons .btn { flex: 1; padding: 12px; font-size: 13px; }
+
+  /* === SUCCESS ANIMATION === */
+  .success-animation {
+    display: none;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .success-animation.active { display: block; }
+
+  .success-checkmark {
+    width: 80px; height: 80px;
+    margin: 0 auto 16px;
+    background: rgba(0,184,148,0.15);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+    animation: scaleIn 0.5s ease;
+  }
+
+  @keyframes scaleIn {
+    0% { transform: scale(0); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+
+  .success-animation h3 { color: var(--success); margin-bottom: 8px; }
+  .success-animation p { color: var(--text-secondary); font-size: 13px; }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 900px) {
+    .main-container {
+      grid-template-columns: 1fr;
+    }
+    .header { padding: 14px 16px; }
+    .header-info { display: none; }
+    .main-container { padding: 16px; }
+    .os-grid { grid-template-columns: 1fr; }
+  }
+
+  /* === TOOLTIP === */
+  .tooltip {
+    position: relative;
+  }
+
+  .tooltip::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 100;
+  }
+
+  .tooltip:hover::after { opacity: 1; }
+
+  /* === CATEGORY TABS === */
+  .category-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .category-tab {
+    padding: 6px 14px;
+    font-size: 12px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .category-tab:hover { border-color: var(--border-light); color: var(--text-primary); }
+  .category-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  /* === VOLUME LABEL === */
+  .volume-input {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    transition: border-color 0.3s;
+  }
+
+  .volume-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <h1>BootForge</h1>
+      <span>Criador de Mídia Bootável USB v3.2</span>
+    </div>
+  </div>
+  <div class="header-info">
+    <div class="badge">
+      <span class="badge-dot"></span>
+      Dispositivos Detectados
+    </div>
+    <div class="badge">🛡️ Modo Seguro</div>
+    <div class="badge">v3.2.1 Build 2026</div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<div class="main-container">
+
+  <!-- LEFT COLUMN -->
+  <div class="left-panel">
+
+    <!-- DRIVE SELECTION -->
+    <div class="card" id="driveCard">
+      <div class="card-title">
+        <div class="icon">💾</div>
+        Dispositivo USB
+      </div>
+      <div class="drive-list" id="driveList">
+        <!-- Drives populated by JS -->
+      </div>
+      <button class="refresh-btn" id="refreshBtn" onclick="refreshDrives()">
+        <span class="refresh-icon">🔄</span> Atualizar Dispositivos
+      </button>
+    </div>
+
+    <!-- OS SELECTION -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">
+        <div class="icon">🖥️</div>
+        Sistema Operacional
+      </div>
+
+      <div class="category-tabs" id="categoryTabs">
+        <button class="category-tab active" data-cat="all">Todos</button>
+        <button class="category-tab" data-cat="linux">Linux</button>
+        <button class="category-tab" data-cat="windows">Windows</button>
+        <button class="category-tab" data-cat="tools">Ferramentas</button>
+        <button class="category-tab" data-cat="bsd">BSD</button>
+      </div>
+
+      <div class="os-grid" id="osGrid">
+        <!-- OS items populated by JS -->
+      </div>
+
+      <!-- Custom ISO Dropzone -->
+      <div class="iso-dropzone" id="isoDropzone">
+        <div class="drop-icon">📂</div>
+        <h4>Arraste uma imagem ISO aqui</h4>
+        <p>ou clique para selecionar • .iso, .img, .wim</p>
+        <input type="file" id="isoFileInput" accept=".iso,.img,.wim,.efi" hidden>
+      </div>
+
+      <div class="iso-file-selected" id="isoFileSelected">
+        <span class="file-icon">📄</span>
+        <div>
+          <div class="file-name" id="isoFileName">—</div>
+          <div class="file-size" id="isoFileSize">—</div>
+        </div>
+        <button class="file-remove" onclick="removeISO()">✕</button>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="card" style="margin-top:20px;">
+      <div class="card-title">
+        <div class="icon">⏳</div>
+        Progresso
+      </div>
+
+      <div class="progress-section" id="progressSection">
+        <div class="progress-header">
+          <span class="progress-status" id="progressStatus">Aguardando início...</span>
+          <span class="progress-percent" id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-details">
+          <div class="progress-detail">
+            <label>Velocidade</label>
+            <span id="progressSpeed">—</span>
+          </div>
+          <div class="progress-detail">
+            <label>Tempo Restante</label>
+            <span id="progressETA">—</span>
+          </div>
+          <div class="progress-detail">
+            <label>Escrito</label>
+            <span id="progressWritten">—</span>
+          </div>
+          <div class="progress-detail">
+            <label>Verificado</label>
+            <span id="progressVerified">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOG CONSOLE -->
+      <div class="log-console" id="logConsole">
+        <div class="log-line"><span class="timestamp">[--:--:--]</span> <span class="info">[INFO]</span> BootForge v3.2.1 — Pronto para uso.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-panel">
+
+    <!-- SETTINGS -->
+    <div class="card">
+      <div class="card-title">
+        <div class="icon">⚙️</div>
+        Configurações
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">📋 Esquema de Partição</div>
+        <select class="setting-select" id="partitionScheme">
+          <option value="gpt">GPT (UEFI)</option>
+          <option value="mbr">MBR (BIOS/CSM)</option>
+          <option value="hybrid">GPT + MBR (Híbrido)</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">📁 Sistema de Arquivos</div>
+        <select class="setting-select" id="fileSystem">
+          <option value="fat32">FAT32 (Padrão UEFI)</option>
+          <option value="ntfs">NTFS (Arquivos >4GB)</option>
+          <option value="exfat">exFAT</option>
+          <option value="ext4">EXT4 (Linux)</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">🏷️ Rótulo do Volume</div>
+        <input type="text" class="volume-input" id="volumeLabel" value="BOOTFORGE" maxlength="32">
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">🔧 Opções de Formatação</div>
+        <div class="toggle-row">
+          <span class="toggle-label">⚡ Formatação Rápida</span>
+          <div class="toggle-switch active" id="toggleQuick" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">🔍 Verificar Bad Blocks</span>
+          <div class="toggle-switch" id="toggleBadBlocks" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">📦 Instalação Persistente</span>
+          <div class="toggle-switch" id="togglePersistent" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">🔒 Criptografar Volume</span>
+          <div class="toggle-switch" id="toggleEncrypt" onclick="toggleSwitch(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">📊 Criar Log Detalhado</span>
+          <div class="toggle-switch active" id="toggleLog" onclick="toggleSwitch(this)"></div>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label">💽 Tamanho do Cluster</div>
+        <select class="setting-select" id="clusterSize">
+          <option value="default">Padrão (Automático)</option>
+          <option value="4096">4096 bytes</option>
+          <option value="8192">8192 bytes</option>
+          <option value="16384">16384 bytes</option>
+          <option value="32768">32768 bytes</option>
+          <option value="65536">65536 bytes</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="card" style="padding:20px;">
+      <button class="btn btn-primary" id="startBtn" onclick="startProcess()">
+        ⚡ INICIAR CRIAÇÃO
+      </button>
+      <button class="btn btn-success" id="finishBtn" onclick="finishProcess()">
+        ✅ CONCLUÍDO — Remover USB
+      </button>
+      <button class="btn btn-secondary" id="cancelBtn" onclick="cancelProcess()" style="display:none; margin-top:10px;">
+        ✕ CANCELAR
+      </button>
+    </div>
+
+    <!-- SYSTEM INFO -->
+    <div class="card" style="padding:18px;">
+      <div style="font-size:12px; color:var(--text-muted); line-height:2;">
+        <div>🖥️ <strong>Sistema:</strong> <span id="sysOS">Detectando...</span></div>
+        <div>🌐 <strong>Navegador:</strong> <span id="sysBrowser">Detectando...</span></div>
+        <div>📐 <strong>Tela:</strong> <span id="sysScreen">—</span></div>
+        <div>💾 <strong>Memória:</strong> <span id="sysMemory">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-left">
+    <div class="status-indicator">
+      <span class="status-dot green"></span>
+      <span>Sistema Pronto</span>
+    </div>
+    <span>•</span>
+    <span id="statusUSB">0 dispositivos USB detectados</span>
+    <span>•</span>
+    <span id="statusISO">Nenhuma ISO selecionada</span>
+  </div>
+  <span>BootForge © 2026</span>
+</div>
+
+<!-- WARNING MODAL -->
+<div class="modal-overlay" id="warningModal">
+  <div class="modal">
+    <h3>⚠️ Atenção!</h3>
+    <p id="modalMessage">Todos os dados no dispositivo USB selecionado serão <strong>permanentemente apagados</strong>. Esta ação não pode ser desfeita. Deseja continuar?</p>
+    <div class="modal-buttons">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmStart()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal">
+    <div class="success-animation active">
+      <div class="success-checkmark">✅</div>
+      <h3>USB Bootável Criado!</h3>
+      <p id="successMessage">Seu pendrive está pronto para uso.</p>
+    </div>
+    <div class="modal-buttons" style="margin-top:20px;">
+      <button class="btn btn-secondary" onclick="closeSuccessModal()">Fechar</button>
+      <button class="btn btn-primary" onclick="ejectUSB()">💾 Ejetar USB</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===========================
+// DATA
+// ===========================
+const drives = [
+  { id:'usb1', name:'SanDisk Ultra USB 3.0', letter:'F:', size:'32 GB', free:'31.2 GB', type:'USB 3.0', icon:'🔵' },
+  { id:'usb2', name:'Kingston DataTraveler', letter:'G:', size:'16 GB', free:'14.8 GB', type:'USB 2.0', icon:'🔴' },
+  { id:'usb3', name:'Samsung EVO Plus', letter:'H:', size:'64 GB', free:'59.4 GB', type:'USB 3.1', icon:'🟢' },
+  { id:'usb4', name:'Lexar JumpDrive S47', letter:'I:', size:'128 GB', free:'119.1 GB', type:'USB 3.0', icon:'🟡' },
+];
+
+const operatingSystems = [
+  { id:'ubuntu', name:'Ubuntu 24.04 LTS', desc:'Noble Numbat', cat:'linux', icon:'🟠', color:'#E95420', tag:'LTS' },
+  { id:'fedora', name:'Fedora 40', desc:'Workstation', cat:'linux', icon:'🔵', color:'#294172', tag:'' },
+  { id:'debian', name:'Debian 12', desc:'Bookworm', cat:'linux', icon:'🔴', color:'#A80030', tag:'Stable' },
+  { id:'linuxmint', name:'Linux Mint 22', desc:'Wilma', cat:'linux', icon:'🟢', color:'#69B53F', tag:'Popular' },
+  { id:'arch', name:'Arch Linux', desc:'Rolling Release', cat:'linux', icon:'🔵', color:'#1793D1', tag:'Rolling' },
+  { id:'popos', name:'Pop!_OS 24.04', desc:'Cosmic Desktop', cat:'linux', icon:'🟣', color:'#48B9C7', tag:'' },
+  { id:'kali', name:'Kali Linux 2026', desc:'Penetration Testing', cat:'linux', icon:'🐉', color:'#367BF0', tag:'Security' },
+  { id:'manjaro', name:'Manjaro 24', desc:'KDE Plasma', cat:'linux', icon:'🟢', color:'#35BF5C', tag:'' },
+  { id:'tails', name:'Tails 6.0', desc:'Amnesic Incognito', cat:'linux', icon:'🧅', color:'#56347C', tag:'Privacy' },
+  { id:'mxlinux', name:'MX Linux 23', desc:'Libretto', cat:'linux', icon:'🔵', color:'#0066CC', tag:'' },
+  { id:'win11', name:'Windows 11', desc:'24H2 Pro/Enterprise', cat:'windows', icon:'🪟', color:'#0078D4', tag:'Latest' },
+  { id:'win10', name:'Windows 10', desc:'22H2 Pro/Enterprise', cat:'windows', icon:'🪟', color:'#00A4EF', tag:'Legacy' },
+  { id:'winserver', name:'Windows Server', desc:'2025 Standard', cat:'windows', icon:'🖥️', color:'#0078D4', tag:'Server' },
+  { id:'winpe', name:'WinPE 11', desc:'Preinstallation Env.', cat:'windows', icon:'🔧', color:'#0078D4', tag:'Tools' },
+  { id:'gparted', name:'GParted Live', desc:'Partition Editor', cat:'tools', icon:'📊', color:'#00AA00', tag:'Utility' },
+  { id:'clonezilla', name:'Clonezilla', desc:'Disk Cloning', cat:'tools', icon:'💿', color:'#2D5F2D', tag:'Utility' },
+  { id:'systemrescue', name:'SystemRescue', desc:'Recovery Toolkit', cat:'tools', icon:'🛠️', color:'#FF6600', tag:'Rescue' },
+  { id:'dban', name:'DBAN', desc:'Disk Wipe', cat:'tools', icon:'🗑️', color:'#CC0000', tag:'Security' },
+  { id:'memtest', name:'MemTest86+', desc:'RAM Testing', cat:'tools', icon:'🧪', color:'#4A90D9', tag:'Diagnostic' },
+  { id:'hirens', name:'Hiren\'s BootCD', desc:'PE x64', cat:'tools', icon:'💊', color:'#E74C3C', tag:'Recovery' },
+  { id:'freebsd', name:'FreeBSD 14', desc:'Unix-like OS', cat:'bsd', icon:'😈', color:'#AB2B28', tag:'BSD' },
+  { id:'openbsd', name:'OpenBSD 7.5', desc:'Secure by Default', cat:'bsd', icon:'🐡', color:'#F2C500', tag:'BSD' },
+  { id:'netbsd', name:'NetBSD 10', desc:'Of course it runs', cat:'bsd', icon:'🔧', color:'#FF0000', tag:'BSD' },
+];
+
+// ===========================
+// STATE
+// ===========================
+let selectedDrive = null;
+let selectedOS = null;
+let customISO = null;
+let isProcessing = false;
+let progressInterval = null;
+let currentProgress = 0;
+
+// ===========================
+// INIT
+// ===========================
+document.addEventListener('DOMContentLoaded', () => {
+  renderDrives();
+  renderOS('all');
+  detectSystem();
+  setupDragDrop();
+  setupCategoryTabs();
+});
+
+// ===========================
+// RENDER DRIVES
+// ===========================
+function renderDrives() {
+  const list = document.getElementById('driveList');
+  list.innerHTML = drives.map(d => `
+    <div class="drive-item" data-id="${d.id}" onclick="selectDrive('${d.id}')">
+      <div class="drive-icon">${d.icon}</div>
+      <div class="drive-info">
+        <h4>${d.name}</h4>
+        <p>${d.letter} • ${d.type} • Livre: ${d.free}</p>
+      </div>
+      <div class="drive-size">
+        ${d.size}
+        <small>Capacidade</small>
+      </div>
+      <div class="drive-check"></div>
+    </div>
+  `).join('');
+  document.getElementById('statusUSB').textContent = `${drives.length} dispositivos USB detectados`;
+}
+
+function selectDrive(id) {
+  selectedDrive = id;
+  document.querySelectorAll('.drive-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.id === id);
+  });
+  const drive = drives.find(d => d.id === id);
+  if (drive) {
+    document.getElementById('volumeLabel').value = 'BOOTFORGE_' + drive.letter.replace(':','');
+    addLog(`Dispositivo selecionado: ${drive.name} (${drive.letter} — ${drive.size})`, 'info');
+  }
+  updateStartButton();
+}
+
+function refreshDrives() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  addLog('Escaneando dispositivos USB...', 'step');
+
+  setTimeout(() => {
+    btn.classList.remove('spinning');
+    addLog(`${drives.length} dispositivo(s) USB encontrado(s).`, 'success');
+    // Simulate slight randomization
+    renderDrives();
+  }, 1500);
+}
+
+// ===========================
+// RENDER OS
+// ===========================
+function renderOS(category) {
+  const grid = document.getElementById('osGrid');
+  const filtered = category === 'all'
+    ? operatingSystems
+    : operatingSystems.filter(o => o.cat === category);
+
+  let html = `
+    <div class="os-item custom-iso" onclick="document.getElementById('isoFileInput').click()">
+      <div class="os-icon" style="background:rgba(116,185,255,0.15);">📂</div>
+      <div class="os-info">
+        <h4>Carregar ISO Personalizada</h4>
+        <p>Selecione um arquivo .iso/.img do seu computador</p>
+      </div>
+    </div>
+  `;
+
+  filtered.forEach(os => {
+    html += `
+      <div class="os-item ${selectedOS === os.id ? 'selected' : ''}" data-id="${os.id}" onclick="selectOS('${os.id}')">
+        <div class="os-icon" style="background:${os.color}22; border:1px solid ${os.color}44;">${os.icon}</div>
+        <div class="os-info">
+          <h4>${os.name}</h4>
+          <p>${os.desc}</p>
+        </div>
+        ${os.tag ? `<span class="os-tag" style="background:${os.color}33; color:${os.color};">${os.tag}</span>` : ''}
+      </div>
+    `;
+  });
+
+  grid.innerHTML = html;
+}
+
+function selectOS(id) {
+  selectedOS = id;
+  customISO = null;
+  hideCustomISO();
+  renderOS(getActiveCategory());
+  const os = operatingSystems.find(o => o.id === id);
+  if (os) {
+    addLog(`Sistema selecionado: ${os.name} — ${os.desc}`, 'info');
+    autoSetPartition(os);
+  }
+  updateStartButton();
+}
+
+function autoSetPartition(os) {
+  if (os.cat === 'windows') {
+    document.getElementById('partitionScheme').value = 'gpt';
+    document.getElementById('fileSystem').value = 'ntfs';
+  } else if (os.cat === 'linux') {
+    document.getElementById('partitionScheme').value = 'gpt';
+    document.getElementById('fileSystem').value = 'fat32';
+  }
+}
+
+function hideCustomISO() {
+  document.getElementById('isoFileSelected').style.display = 'none';
+  document.getElementById('isoDropzone').style.display = 'block';
+}
+
+function removeISO() {
+  customISO = null;
+  selectedOS = null;
+  hideCustomISO();
+  renderOS(getActiveCategory());
+  document.getElementById('statusISO').textContent = 'Nenhuma ISO selecionada';
+  updateStartButton();
+}
+
+// ===========================
+// CATEGORY TABS
+// ===========================
+function setupCategoryTabs() {
+  document.querySelectorAll('.category-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderOS(tab.dataset.cat);
+    });
+  });
+}
+
+function getActiveCategory() {
+  const active = document.querySelector('.category-tab.active');
+  return active ? active.dataset.cat : 'all';
+}
+
+// ===========================
+// DRAG & DROP
+// ===========================
+function setupDragDrop() {
+  const dz = document.getElementById('isoDropzone');
+  const input = document.getElementById('isoFileInput');
+
+  ['dragenter','dragover'].forEach(e => {
+    dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.add('dragover'); });
+  });
+  ['dragleave','drop'].forEach(e => {
+    dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.remove('dragover'); });
+  });
+
+  dz.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files[0];
+    if (file) handleISOFile(file);
+  });
+
+  input.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) handleISOFile(file);
+  });
+}
+
+function handleISOFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['iso','img','wim','efi'].includes(ext)) {
+    addLog(`Formato não suportado: .${ext}`, 'error');
+    return;
+  }
+
+  customISO = {
+    name: file.name,
+    size: formatBytes(file.size),
+    ext: ext
+  };
+
+  selectedOS = null;
+  renderOS(getActiveCategory());
+
+  document.getElementById('isoFileName').textContent = file.name;
+  document.getElementById('isoFileSize').textContent = formatBytes(file.size);
+  document.getElementById('isoFileSelected').style.display = 'flex';
+  document.getElementById('isoDropzone').style.display = 'none';
+
+  document.getElementById('statusISO').textContent = `ISO: ${file.name}`;
+  addLog(`ISO personalizada carregada: ${file.name} (${formatBytes(file.size)})`, 'success');
+  updateStartButton();
+}
+
+function formatBytes(bytes) {
+  if (bytes === 0) return '0 B';
+  const k = 1024;
+  const sizes = ['B','KB','MB','GB','TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+// ===========================
+// TOGGLES
+// ===========================
+function toggleSwitch(el) {
+  el.classList.toggle('active');
+}
+
+// ===========================
+// SYSTEM DETECTION
+// ===========================
+function detectSystem() {
+  const ua = navigator.userAgent;
+  let os = 'Desconhecido';
+  if (ua.includes('Windows')) os = 'Windows';
+  else if (ua.includes('Mac')) os = 'macOS';
+  else if (ua.includes('Linux')) os = 'Linux';
+  else if (ua.includes('Android')) os = 'Android';
+
+  let browser = 'Desconhecido';
+  if (ua.includes('Chrome') && !ua.includes('Edg')) browser = 'Chrome';
+  else if (ua.includes('Firefox')) browser = 'Firefox';
+  else if (ua.includes('Safari') && !ua.includes('Chrome')) browser = 'Safari';
+  else if (ua.includes('Edg')) browser = 'Edge';
+
+  document.getElementById('sysOS').textContent = os;
+  document.getElementById('sysBrowser').textContent = browser;
+  document.getElementById('sysScreen').textContent = `${screen.width}x${screen.height}`;
+  document.getElementById('sysMemory').textContent = navigator.deviceMemory
+    ? `${navigator.deviceMemory} GB` : 'N/A';
+}
+
+// ===========================
+// VALIDATION
+// ===========================
+function updateStartButton() {
+  const btn = document.getElementById('startBtn');
+  btn.disabled = !(selectedDrive && (selectedOS || customISO)) && !isProcessing;
+}
+
+// ===========================
+// LOG
+// ===========================
+function addLog(message, type = 'info') {
+  const console = document.getElementById('logConsole');
+  const now = new Date();
+  const ts = now.toTimeString().split(' ')[0];
+  const typeLabels = {
+    info: '[INFO]', success: '[OK]', warning: '[WARN]',
+    error: '[ERRO]', step: '[STEP]'
+  };
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="timestamp">[${ts}]</span> <span class="${type}">${typeLabels[type] || '[INFO]'}</span> ${message}`;
+  console.appendChild(line);
+  console.scrollTop = console.scrollHeight;
+}
+
+// ===========================
+// MAIN PROCESS
+// ===========================
+function startProcess() {
+  if (!selectedDrive || (!selectedOS && !customISO)) return;
+
+  const drive = drives.find(d => d.id === selectedDrive);
+  const osName = customISO ? customISO.name : operatingSystems.find(o => o.id === selectedOS)?.name;
+
+  document.getElementById('modalMessage').innerHTML =
+    `Todos os dados em <strong>${drive.name} (${drive.letter})</strong> serão <strong style="color:var(--accent)">permanentemente apagados</strong>.<br><br>
+     Imagem: <strong>${osName}</strong><br>
+     Esta ação não pode ser desfeita. Deseja continuar?`;
+
+  document.getElementById('warningModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('warningModal').classList.remove('active');
+}
+
+function confirmStart() {
+  closeModal();
+  isProcessing = true;
+  currentProgress = 0;
+
+  const btn = document.getElementById('startBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const finishBtn = document.getElementById('finishBtn');
+
+  btn.disabled = true;
+  btn.innerHTML = '⏳ PROCESSANDO...';
+  cancelBtn.style.display = 'flex';
+  finishBtn.style.display = 'none';
+
+  const drive = drives.find(d => d.id === selectedDrive);
+  const osName = customISO ? customISO.name : operatingSystems.find(o => o.id === selectedOS)?.name;
+  const scheme = document.getElementById('partitionScheme').value;
+  const fs = document.getElementById('fileSystem').value;
+  const label = document.getElementById('volumeLabel').value;
+  const quick = document.getElementById('toggleQuick').classList.contains('active');
+  const badblocks = document.getElementById('toggleBadBlocks').classList.contains('active');
+  const persistent = document.getElementById('togglePersistent').classList.contains('active');
+  const encrypt = document.getElementById('toggleEncrypt').classList.contains('active');
+
+  addLog('═══ INICIANDO PROCESSO DE GRAVAÇÃO ═══', 'step');
+  addLog(`Dispositivo: ${drive.name} (${drive.letter})`, 'info');
+  addLog(`Imagem: ${osName}`, 'info');
+  addLog(`Partição: ${scheme.toUpperCase()} | FS: ${fs.toUpperCase()} | Rótulo: ${label}`, 'info');
+  if (quick) addLog('Formatação rápida ativada', 'info');
+  if (badblocks) addLog('Verificação de bad blocks ativada', 'warning');
+  if (persistent) addLog('Persistência ativada', 'info');
+  if (encrypt) addLog('Criptografia ativada', 'warning');
+
+  // Simulate process steps
+  const steps = [
+    { pct: 5, msg: 'Desmontando dispositivo USB...', delay: 800 },
+    { pct: 10, msg: 'Verificando integridade da imagem...', delay: 1200 },
+    { pct: 15, msg: 'Lendo tabela de partições atual...', delay: 600 },
+    { pct: 18, msg: `Formatando ${drive.letter} em ${fs.toUpperCase()} (${scheme.toUpperCase()})...`, delay: 1500 },
+    { pct: 25, msg: 'Formatando partição primária...', delay: 2000 },
+    { pct: 30, msg: 'Criando tabela de partição GPT...', delay: 800 },
+    { pct: 35, msg: 'Configuring bootloader region...', delay: 1000 },
+    { pct: 42, msg: 'Extraindo arquivos do sistema...', delay: 2500 },
+    { pct: 50, msg: 'Escrevendo kernel e initramfs...', delay: 2000 },
+    { pct: 58, msg: 'Instalando bootloader (GRUB/systemd-boot)...', delay: 1800 },
+    { pct: 65, msg: 'Copiando arquivos de instalação...', delay: 3000 },
+    { pct: 72, msg: 'Configurando EFI boot entries...', delay: 1200 },
+    { pct: 78, msg: 'Aplicando configurações de boot...', delay: 1000 },
+    { pct: 85, msg: 'Verificando checksum SHA-256...', delay: 2000 },
+    { pct: 90, msg: 'Finalizando configuração...', delay: 1500 },
+    { pct: 95, msg: 'Sincronizando buffers de disco...', delay: 1200 },
+    { pct: 98, msg: 'Remontando dispositivo...', delay: 800 },
+    { pct: 100, msg: 'Concluído com sucesso! ✅', delay: 500 },
+  ];
+
+  if (badblocks) {
+    steps.splice(2, 0,
+      { pct: 12, msg: 'Verificando bad blocks no dispositivo...', delay: 3000 }
+    );
+  }
+
+  if (encrypt) {
+    steps.splice(4, 0,
+      { pct: 22, msg: 'Gerando chave de criptografia AES-256...', delay: 1500 },
+      { pct: 28, msg: 'Criptografando volume...', delay: 2500 }
+    );
+  }
+
+  let stepIndex = 0;
+
+  function runStep() {
+    if (stepIndex >= steps.length) {
+      finishProcess();
+      return;
+    }
+
+    const step = steps[stepIndex];
+    currentProgress = step.pct;
+    document.getElementById('progressFill').style.width = step.pct + '%';
+    document.getElementById('progressPercent').textContent = step.pct + '%';
+    document.getElementById('progressStatus').textContent = step.msg;
+
+    addLog(step.msg, step.pct === 100 ? 'success' : 'info');
+
+    // Update details
+    const totalSize = 4.7; // GB simulated
+    const written = (totalSize * step.pct / 100).toFixed(2);
+    const speed = (step.pct < 90) ? (12 + Math.random() * 18).toFixed(1) : '—';
+    const remaining = step.pct < 100 ? Math.max(1, Math.ceil((100 - step.pct) / 8)) + ' min' : '—';
+
+    document.getElementById('progressSpeed').textContent = speed + ' MB/s';
+    document.getElementById('progressETA').textContent = remaining;
+    document.getElementById('progressWritten').textContent = written + ' GB';
+    document.getElementById('progressVerified').textContent = step.pct > 85 ? written + ' GB' : '—';
+
+    stepIndex++;
+
+    if (step.pct < 100) {
+      progressInterval = setTimeout(runStep, step.delay + Math.random() * 500);
+    } else {
+      setTimeout(runStep, step.delay);
+    }
+  }
+
+  runStep();
+}
+
+function finishProcess() {
+  isProcessing = false;
+  if (progressInterval) clearTimeout(progressInterval);
+
+  const btn = document.getElementById('startBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const finishBtn = document.getElementById('finishBtn');
+
+  btn.innerHTML = '⚡ INICIAR CRIAÇÃO';
+  btn.style.display = 'none';
+  cancelBtn.style.display = 'none';
+  finishBtn.style.display = 'flex';
+
+  addLog('═══ PROCESSO CONCLUÍDO COM SUCESSO ═══', 'success');
+  addLog('O USB está pronto para boot!', 'success');
+
+  document.getElementById('progressStatus').textContent = '✅ Concluído com sucesso!';
+
+  const drive = drives.find(d => d.id === selectedDrive);
+  document.getElementById('successMessage').textContent =
+    `O pendrive "${drive.name}" está pronto com boot. Você pode reiniciar o computador e selecionar o USB como dispositivo de boot.`;
+
+  setTimeout(() => {
+    document.getElementById('successModal').classList.add('active');
+  }, 800);
+}
+
+function cancelProcess() {
+  if (!isProcessing) return;
+  isProcessing = false;
+  if (progressInterval) clearTimeout(progressInterval);
+
+  addLog('Processo cancelado pelo usuário.', 'error');
+  addLog('Dispositivo pode estar em estado inconsistente.', 'warning');
+
+  document.getElementById('progressStatus').textContent = '❌ Cancelado';
+  document.getElementById('progressFill').style.background = 'var(--accent)';
+
+  const btn = document.getElementById('startBtn');
+  btn.disabled = false;
+  btn.innerHTML = '⚡ INICIAR CRIAÇÃO';
+  btn.style.display = 'flex';
+  document.getElementById('cancelBtn').style.display = 'none';
+
+  isProcessing = false;
+}
+
+function ejectUSB() {
+  closeSuccessModal();
+  addLog('Dispositivo USB ejetado com segurança.', 'info');
+
+  // Reset
+  document.getElementById('startBtn').style.display = 'flex';
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('finishBtn').style.display = 'none';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('progressPercent').textContent = '0%';
+  document.getElementById('progressStatus').textContent = 'Aguardando início...';
+  document.getElementById('progressSpeed').textContent = '—';
+  document.getElementById('progressETA').textContent = '—';
+  document.getElementById('progressWritten').textContent = '—';
+  document.getElementById('progressVerified').textContent = '—';
+  document.getElementById('progressFill').style.background = '';
+
+  selectedDrive = null;
+  selectedOS = null;
+  customISO = null;
+  document.querySelectorAll('.drive-item').forEach(el => el.classList.remove('selected'));
+  renderOS(getActiveCategory());
+  hideCustomISO();
+  updateStartButton();
+
+  addLog('Sistema pronto para nova operação.', 'info');
+}
+
+function closeSuccessModal() {
+  document.getElementById('successModal').classList.remove('active');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      overlay.classList.remove('active');
+    }
+  });
+});
+
+// ===========================
+// KEYBOARD SHORTCUTS
+// ===========================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+  }
+});
+</script>
+
+</body>
+</html>
